@@ -1,8 +1,20 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FlaskConical, Mail, MapPin, Phone } from 'lucide-react'
 
 const Footer: React.FC = () => {
+  const [copiedKey, setCopiedKey] = useState<'phone' | 'email' | null>(null)
+
+  async function copyContact(key: 'phone' | 'email', value: string) {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopiedKey(key)
+      window.setTimeout(() => setCopiedKey(null), 2000)
+    } catch {
+      /* tel/mailto сработают, если ОС умеет */
+    }
+  }
+
   return (
     <footer className="bg-navy text-white">
       <div className="site-container py-16">
@@ -20,8 +32,8 @@ const Footer: React.FC = () => {
               </span>
             </Link>
             <p className="mt-5 max-w-sm leading-relaxed text-slate-300">
-              Профессиональные испытания бетона и цифровой контроль
-              результатов по требованиям ГОСТ и СТБ.
+              Прочность бетона (ГОСТ 10180, 28570) и долговечность —
+              морозостойкость и водонепроницаемость. Официальные протоколы.
             </p>
           </div>
           <div>
@@ -41,13 +53,25 @@ const Footer: React.FC = () => {
                 <span>220004, г. Минск,<br />ул. Строителей, 28</span>
               </li>
               <li>
-                <a href="tel:+375447778899" className="flex items-center gap-3 transition hover:text-white">
-                  <Phone className="text-sky-300" size={18} /> +375 44 777 88 99
+                <a
+                  href="tel:+375447778899"
+                  title="Позвонить или скопировать номер"
+                  onClick={() => void copyContact('phone', '+375 44 777 88 99')}
+                  className="inline-flex cursor-pointer items-center gap-3 transition hover:text-white"
+                >
+                  <Phone className="text-sky-300" size={18} />
+                  {copiedKey === 'phone' ? 'Номер скопирован' : '+375 44 777 88 99'}
                 </a>
               </li>
               <li>
-                <a href="mailto:betonlab@gmail.com" className="flex items-center gap-3 transition hover:text-white">
-                  <Mail className="text-sky-300" size={18} /> betonlab@gmail.com
+                <a
+                  href="mailto:betonlab@gmail.com"
+                  title="Написать или скопировать email"
+                  onClick={() => void copyContact('email', 'betonlab@gmail.com')}
+                  className="inline-flex cursor-pointer items-center gap-3 transition hover:text-white"
+                >
+                  <Mail className="text-sky-300" size={18} />
+                  {copiedKey === 'email' ? 'Email скопирован' : 'betonlab@gmail.com'}
                 </a>
               </li>
             </ul>

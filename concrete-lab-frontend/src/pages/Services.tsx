@@ -61,11 +61,11 @@ const Services: React.FC<ServicesProps> = ({ user }) => {
         <div className="site-container">
           <span className="section-eyebrow text-sky-300">Для заказчиков</span>
           <h1 className="max-w-3xl text-4xl font-black leading-tight md:text-5xl">
-            Услуги лаборатории
+            Прочность и долговечность бетона
           </h1>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-sky-100">
-            Прайс и заказ испытания заявкой. Онлайн-оплаты пока нет — после заявки
-            лаборатория свяжется и выставит счёт. Протоколы ведут в разделе «Испытания».
+            Сжатие по ГОСТ 10180 и 28570, морозостойкость и водонепроницаемость.
+            Заявка по прайсу — лаборатория свяжется и выставит счёт. Протоколы — в «Испытаниях».
           </p>
         </div>
       </section>

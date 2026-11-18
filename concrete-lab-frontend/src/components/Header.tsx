@@ -9,8 +9,13 @@ interface HeaderProps {
   onLogout: () => void
 }
 
+const PHONE_DISPLAY = '+375 44 777-88-99'
+const PHONE_TEL = 'tel:+375447778899'
+const PHONE_COPY = '+375 44 777 88 99'
+
 const Header: React.FC<HeaderProps> = ({ user, onLoginClick, onLogout }) => {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [phoneCopied, setPhoneCopied] = useState(false)
   const location = useLocation()
 
   // Закрывать меню при смене страницы
@@ -27,6 +32,16 @@ const Header: React.FC<HeaderProps> = ({ user, onLoginClick, onLogout }) => {
   }, [menuOpen])
 
   const closeMenu = () => setMenuOpen(false)
+
+  async function copyPhone() {
+    try {
+      await navigator.clipboard.writeText(PHONE_COPY)
+      setPhoneCopied(true)
+      window.setTimeout(() => setPhoneCopied(false), 2000)
+    } catch {
+      /* tel: всё равно откроется, если ОС умеет */
+    }
+  }
 
   const navLinkClass =
     'block rounded-md px-3 py-2.5 text-sm font-bold text-navy transition hover:bg-primary-light hover:text-primary lg:inline lg:rounded-none lg:bg-transparent lg:px-0 lg:py-0'
@@ -69,12 +84,13 @@ const Header: React.FC<HeaderProps> = ({ user, onLoginClick, onLogout }) => {
 
         <div className="flex items-center gap-2 sm:gap-3">
           <a
-            href="tel:+375447778899"
-            title="Позвонить в лабораторию"
-            className="hidden items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-primary-dark md:flex"
+            href={PHONE_TEL}
+            title="Позвонить или скопировать номер"
+            onClick={() => void copyPhone()}
+            className="hidden cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-primary-dark active:scale-[0.98] md:inline-flex"
           >
             <Phone size={15} />
-            <span>+375 44 777-88-99</span>
+            <span>{phoneCopied ? 'Номер скопирован' : PHONE_DISPLAY}</span>
           </a>
           {user ? (
             <div className="hidden items-center gap-2 border-l border-slate-200 pl-3 sm:flex">
@@ -145,11 +161,15 @@ const Header: React.FC<HeaderProps> = ({ user, onLoginClick, onLogout }) => {
 
             <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
               <a
-                href="tel:+375447778899"
-                className="flex items-center gap-2 rounded-md bg-primary px-3 py-2.5 text-sm font-bold text-white"
-                onClick={closeMenu}
+                href={PHONE_TEL}
+                title="Позвонить или скопировать номер"
+                className="flex cursor-pointer items-center gap-2 rounded-md bg-primary px-3 py-2.5 text-sm font-bold text-white"
+                onClick={() => {
+                  void copyPhone()
+                  closeMenu()
+                }}
               >
-                <Phone size={16} /> +375 44 777-88-99
+                <Phone size={16} /> {phoneCopied ? 'Номер скопирован' : PHONE_DISPLAY}
               </a>
 
               {user ? (

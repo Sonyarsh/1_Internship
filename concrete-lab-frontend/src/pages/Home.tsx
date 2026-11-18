@@ -2,13 +2,14 @@ import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
-  Building2,
   CheckCircle2,
   ClipboardCheck,
+  Cylinder,
+  Droplets,
   FlaskConical,
   Gauge,
-  Microscope,
   ShieldCheck,
+  Snowflake,
 } from 'lucide-react'
 import { createContactRequest } from '../api/contact'
 
@@ -29,27 +30,38 @@ const Home: React.FC = () => {
   const [sending, setSending] = useState(false)
   const [formError, setFormError] = useState('')
   const [formSuccess, setFormSuccess] = useState(false)
+  const [copiedKey, setCopiedKey] = useState<'phone' | 'email' | null>(null)
+
+  async function copyContact(key: 'phone' | 'email', value: string) {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopiedKey(key)
+      window.setTimeout(() => setCopiedKey(null), 2000)
+    } catch {
+      /* нет доступа к буферу — tel/mailto всё равно сработают */
+    }
+  }
 
   const services = [
     {
       icon: Gauge,
-      title: 'Испытания прочности',
-      text: 'Определяем прочность бетона на сжатие по контрольным образцам-кубам.',
+      title: 'Прочность на сжатие',
+      text: 'Контрольные образцы-кубы по ГОСТ 10180: фактическая прочность и класс бетона.',
     },
     {
-      icon: Microscope,
-      title: 'Лабораторный контроль',
-      text: 'Исследуем свойства бетонных смесей и готовых железобетонных изделий.',
+      icon: Cylinder,
+      title: 'Прочность в конструкциях',
+      text: 'Керны и выпилки из изделий и конструкций по ГОСТ 28570 с приведением к базовому кубу.',
     },
     {
-      icon: Building2,
-      title: 'Контроль конструкций',
-      text: 'Проводим обследование бетона непосредственно на строительном объекте.',
+      icon: Snowflake,
+      title: 'Морозостойкость',
+      text: 'Марка F по ГОСТ 10060: циклы замораживания–оттаивания, прочность и потеря массы.',
     },
     {
-      icon: ClipboardCheck,
-      title: 'Протоколы испытаний',
-      text: 'Фиксируем результаты, расчёты и историю испытаний в личном кабинете.',
+      icon: Droplets,
+      title: 'Водонепроницаемость',
+      text: 'Марка W методом мокрого пятна по ГОСТ 12730.5 — давление без фильтрации.',
     },
   ]
 
@@ -100,15 +112,14 @@ const Home: React.FC = () => {
           <div className="max-w-2xl text-white">
             <span className="section-eyebrow">Испытательная лаборатория · Минск</span>
             <h1 className="mt-2 text-4xl font-black leading-[1.08] sm:text-5xl lg:text-6xl">
-              Испытываем. Проверяем. Документируем.
+              Испытания бетона: прочность и долговечность
             </h1>
             <p className="mt-6 text-xl font-semibold leading-relaxed text-sky-100">
-              Испытания бетона и контроль качества строительных материалов
-              по требованиям ГОСТ и СТБ.
+              Сжатие по ГОСТ 10180 и 28570, морозостойкость и водонепроницаемость —
+              с официальным протоколом.
             </p>
             <p className="mt-3 max-w-xl leading-relaxed text-slate-200">
-              От образца до официального протокола — точные измерения,
-              прозрачные расчёты и хранение результатов в личном кабинете.
+              От образца или керна до расчёта и сохранённого протокола в личном кабинете.
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <Link
@@ -131,10 +142,10 @@ const Home: React.FC = () => {
       <section className="border-b border-slate-200 bg-white">
         <div className="site-container grid grid-cols-2 gap-6 py-8 md:grid-cols-4">
           {[
-            ['ГОСТ / СТБ', 'методики испытаний'],
-            ['Поверенное', 'оборудование'],
-            ['Цифровой', 'учёт протоколов'],
-            ['Минск', 'лаборатория'],
+            ['ГОСТ 10180 / 28570', 'прочность на сжатие'],
+            ['ГОСТ 10060', 'морозостойкость'],
+            ['ГОСТ 12730.5', 'водонепроницаемость'],
+            ['Протоколы', 'личный кабинет'],
           ].map(([title, text]) => (
             <div key={title}>
               <p className="text-lg font-black text-navy">{title}</p>
@@ -147,11 +158,11 @@ const Home: React.FC = () => {
       <section className="bg-slate-50 py-16">
         <div className="site-container">
           <div className="max-w-2xl">
-            <p className="section-eyebrow">Услуги</p>
-            <h2 className="section-title">Испытания бетона и лабораторный контроль</h2>
+            <p className="section-eyebrow">Область испытаний</p>
+            <h2 className="section-title">Прочность и долговечность бетона</h2>
             <p className="mt-3 text-slate-600">
-              Четыре взаимосвязанных направления — от приёмки образца до сохранённого
-              протокола с расчётными показателями.
+              Четыре вида испытаний по ГОСТ: от приёмки образца до протокола
+              с расчётными показателями.
             </p>
           </div>
           <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -175,15 +186,27 @@ const Home: React.FC = () => {
             <p className="section-eyebrow">Подход</p>
             <h2 className="section-title">Результаты, на которые можно опереться</h2>
             <p className="mt-4 leading-relaxed text-slate-600">
-              БетонЛаб объединяет лабораторную практику и цифровой учёт. Пользователь
-              видит свои испытания, расчёты и историю изменений.
+              Специализируемся на прочности бетона (лабораторные кубы и образцы из
+              конструкций) и показателях долговечности — морозостойкости и водонепроницаемости.
             </p>
             <ul className="mt-6 space-y-4">
               {[
-                ['Работа по стандартам', 'Методики испытаний соответствуют требованиям ГОСТ и СТБ.'],
-                ['Поверенное оборудование', 'Измерения выполняются с контролем исходных параметров.'],
-                ['Прозрачные расчёты', 'Расчётные показатели формируются автоматически на сервере.'],
-                ['Личный кабинет', 'Доступ к собственным протоколам защищён авторизацией.'],
+                [
+                  'Легитимность',
+                  'Официальные протоколы установленного образца по методикам ГОСТ.',
+                ],
+                [
+                  'Узкая специализация',
+                  'Только бетон: ГОСТ 10180, 28570, 10060 и 12730.5.',
+                ],
+                [
+                  'Прозрачные расчёты',
+                  'Показатели прочности, марки F и W считаются автоматически.',
+                ],
+                [
+                  'Цифровой архив',
+                  'Заявки, статусы оплаты и протоколы — в личном кабинете.',
+                ],
               ].map(([title, text]) => (
                 <li key={title} className="flex gap-3">
                   <CheckCircle2 className="mt-0.5 shrink-0 text-primary" size={20} />
@@ -197,10 +220,10 @@ const Home: React.FC = () => {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             {[
-              { icon: ShieldCheck, title: 'Контроль качества' },
-              { icon: FlaskConical, title: 'Лабораторные испытания' },
-              { icon: ClipboardCheck, title: 'Документирование' },
-              { icon: Gauge, title: 'Точные измерения' },
+              { icon: ShieldCheck, title: 'Протоколы по ГОСТ' },
+              { icon: FlaskConical, title: 'Прочность бетона' },
+              { icon: ClipboardCheck, title: 'Долговечность' },
+              { icon: Gauge, title: 'Расчёт показателей' },
             ].map(({ icon: Icon, title }) => (
               <div key={title} className="border border-slate-200 bg-slate-50 p-6">
                 <Icon className="text-primary" size={26} />
@@ -233,20 +256,24 @@ const Home: React.FC = () => {
             <p className="text-sm font-bold uppercase tracking-widest text-sky-100">Свяжитесь с нами</p>
             <h2 className="mt-2 text-3xl font-black">Есть образец или задача по испытанию?</h2>
             <p className="mt-3 text-sky-100">
-              Оставьте заявку — обсудим требования и подберём подходящий вид контроля.
+              Оставьте заявку — обсудим объект и подберём вид испытания по ГОСТ.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="relative z-10 mt-8 flex flex-wrap gap-3">
               <a
                 href="tel:+375447778899"
-                className="rounded-md bg-white px-6 py-3 font-bold text-primary transition hover:bg-sky-50"
+                title="Позвонить или скопировать номер"
+                onClick={() => void copyContact('phone', '+375 44 777 88 99')}
+                className="inline-flex cursor-pointer items-center rounded-md bg-white px-6 py-3 font-bold text-primary transition hover:bg-sky-50 active:scale-[0.98]"
               >
-                +375 44 777 88 99
+                {copiedKey === 'phone' ? 'Номер скопирован' : '+375 44 777 88 99'}
               </a>
               <a
                 href="mailto:betonlab@gmail.com"
-                className="rounded-md border border-white/60 px-6 py-3 font-bold text-white transition hover:bg-white/10"
+                title="Написать или скопировать email"
+                onClick={() => void copyContact('email', 'betonlab@gmail.com')}
+                className="inline-flex cursor-pointer items-center rounded-md border border-white/60 px-6 py-3 font-bold text-white transition hover:bg-white/10 active:scale-[0.98]"
               >
-                betonlab@gmail.com
+                {copiedKey === 'email' ? 'Email скопирован' : 'betonlab@gmail.com'}
               </a>
             </div>
           </div>

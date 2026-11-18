@@ -3,15 +3,38 @@ import {
   Award,
   CheckCircle2,
   Download,
+  ExternalLink,
   FileBadge,
+  FileText,
   FlaskConical,
   Gauge,
+  Globe2,
   ShieldCheck,
-  Users,
+  Snowflake,
 } from 'lucide-react'
 
-/** Положите реальный PDF сюда: concrete-lab-frontend/public/docs/accreditation.pdf */
+/** Файлы: concrete-lab-frontend/public/docs/ */
 const ACCREDITATION_PDF = '/docs/accreditation.pdf'
+const ACCREDITATION_SCOPE_DOCX = '/docs/accreditation-scope.docx'
+const BSCA_REGISTRY = 'https://bsca.by/ru/registry-testlab/all'
+
+/** Аттестат уже в блоке выше — здесь только область и реестр */
+const documentation = [
+  {
+    title: 'Область аккредитации',
+    meta: 'DOCX: 51 КБ',
+    href: ACCREDITATION_SCOPE_DOCX,
+    external: false,
+    icon: FileText,
+  },
+  {
+    title: 'Область деятельности',
+    meta: 'www.bsca.by',
+    href: BSCA_REGISTRY,
+    external: true,
+    icon: Globe2,
+  },
+] as const
 
 const About: React.FC = () => {
   return (
@@ -21,11 +44,11 @@ const About: React.FC = () => {
           <div className="p-8 sm:p-12 lg:p-16">
             <span className="section-eyebrow">О лаборатории</span>
             <h1 className="mt-2 text-4xl font-black leading-tight md:text-5xl">
-              Точность измерений — основа безопасного строительства
+              Испытательная лаборатория бетона
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-sky-100">
-              БетонЛаб — испытательная лаборатория, специализирующаяся на
-              контроле прочности бетона и документировании результатов.
+              БетонЛаб определяет прочность на сжатие (ГОСТ 10180, ГОСТ 28570)
+              и показатели долговечности: морозостойкость и водонепроницаемость.
             </p>
           </div>
           <div className="min-h-[320px] bg-[linear-gradient(rgba(0,61,93,.35),rgba(0,61,93,.35)),url('https://cdn1.tenchat.ru/static/vbc-gostinder/2025-01-28/compressed/5e42afb4-1073-4e43-b5a7-fc9d63562a53.jpeg?width=720&height=720&fmt=webp')] bg-cover bg-center" />
@@ -36,17 +59,16 @@ const About: React.FC = () => {
         <div className="grid gap-12 lg:grid-cols-[.85fr_1.15fr]">
           <div>
             <span className="section-eyebrow">Наша миссия</span>
-            <h2 className="section-title">Давать точные данные для обоснованных решений</h2>
+            <h2 className="section-title">Честные данные о прочности и долговечности</h2>
           </div>
           <div className="space-y-5 text-lg leading-relaxed text-slate-600">
             <p>
-              Мы помогаем оценить качество бетонных образцов и конструкций,
-              фиксируя исходные параметры, ход испытания и расчётные результаты.
+              Проводим сертификационные и производственные испытания бетона:
+              кубы и образцы из конструкций, марки F и W — с официальным протоколом.
             </p>
             <p>
-              Цифровой учёт обеспечивает прослеживаемость: каждый пользователь
-              работает со своими протоколами и может открыть историю испытаний
-              в личном кабинете.
+              Как у аккредитованных лабораторий: легитимные методики, фиксированный
+              ход испытания и прослеживаемый цифровой архив в личном кабинете.
             </p>
           </div>
         </div>
@@ -84,7 +106,7 @@ const About: React.FC = () => {
               </p>
               <dl className="mx-auto grid max-w-lg gap-3 text-left sm:grid-cols-2">
                 {[
-                  ['Область', 'Испытания бетона и ЖБИ'],
+                  ['Область', 'Прочность и долговечность бетона'],
                   ['Статус', 'Действует'],
                   ['Выдан', '01.01.2025'],
                   ['Действует до', '01.01.2030'],
@@ -141,16 +163,56 @@ const About: React.FC = () => {
             </a>
           </div>
         </div>
+
+        <div className="mt-14">
+          <span className="section-eyebrow">Документация</span>
+          <h2 className="section-title">Документы и реестр</h2>
+          <p className="mt-3 max-w-2xl text-slate-600">
+            Область аккредитации (перечень испытаний по ГОСТ) и запись в реестре БСЦА.
+            Аттестат открывается кнопкой выше.
+          </p>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2">
+            {documentation.map(({ title, meta, href, external, icon: Icon }) => (
+              <a
+                key={title}
+                href={href}
+                target="_blank"
+                rel="noreferrer"
+                className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_8px_24px_rgba(0,42,67,.06)] transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_12px_28px_rgba(0,42,67,.1)]"
+              >
+                <Icon
+                  className="pointer-events-none absolute -right-2 -top-1 text-sky-100 transition group-hover:text-sky-200"
+                  size={88}
+                  strokeWidth={1.25}
+                />
+                <div className="relative">
+                  <h3 className="text-lg font-extrabold text-navy">{title}</h3>
+                  <p className="mt-3 text-xs font-bold uppercase tracking-[0.14em] text-slate-400">
+                    {meta}
+                  </p>
+                  <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-primary">
+                    Ознакомиться
+                    {external ? <ExternalLink size={14} /> : <Download size={14} />}
+                  </span>
+                </div>
+              </a>
+            ))}
+          </div>
+          <p className="mt-4 text-xs text-slate-400">
+            Область аккредитации: файл из проекта «БетонЛаб. 2025.01.01 Описание области».
+            Аттестат PDF в <code className="rounded bg-slate-100 px-1">public/docs/</code> можно заменить на реальный.
+          </p>
+        </div>
       </section>
 
       <section className="bg-[#eaf2f5] px-6 py-14 sm:px-10">
         <h2 className="text-2xl font-black text-navy">Наши принципы работы</h2>
         <div className="mt-9 grid gap-5 sm:grid-cols-2">
           {[
-            [Gauge, 'Контроль параметров', 'Проверяем исходные измерения до выполнения расчётов.'],
-            [FlaskConical, 'Лабораторная практика', 'Используем понятную последовательность проведения испытания.'],
-            [ShieldCheck, 'Защита данных', 'JWT-авторизация ограничивает доступ к пользовательским протоколам.'],
-            [Users, 'Ответственность', 'Результаты сохраняются вместе с автором и доступны для повторной проверки.'],
+            [Gauge, 'Прочность', 'ГОСТ 10180 — кубы; ГОСТ 28570 — керны и выпилки из конструкций.'],
+            [Snowflake, 'Долговечность', 'Морозостойкость (ГОСТ 10060) и водонепроницаемость (ГОСТ 12730.5).'],
+            [FlaskConical, 'Легитимность', 'Протоколы установленного образца с автоматическим расчётом показателей.'],
+            [ShieldCheck, 'Прослеживаемость', 'Заявки, статусы оплаты и архив протоколов — в личном кабинете.'],
           ].map(([Icon, title, text]) => {
             const CardIcon = Icon as typeof Gauge
             return (
@@ -168,10 +230,10 @@ const About: React.FC = () => {
         <h2 className="section-title">Почему выбирают БетонЛаб</h2>
         <div className="mt-8 grid gap-4 md:grid-cols-2">
           {[
-            'Испытания по требованиям ГОСТ и СТБ',
-            'Автоматический расчёт итоговых показателей',
-            'Личный кабинет и защищённый доступ',
-            'Редактирование и архив собственных протоколов',
+            'Только бетон: прочность и долговечность',
+            'Методики ГОСТ 10180, 28570, 10060, 12730.5',
+            'Официальные протоколы с расчётом показателей',
+            'Заявки, оплата и архив — в личном кабинете',
           ].map((item) => (
             <div key={item} className="flex items-center gap-3 border border-slate-200 bg-white p-5 font-semibold text-navy">
               <CheckCircle2 className="shrink-0 text-primary" size={21} />
