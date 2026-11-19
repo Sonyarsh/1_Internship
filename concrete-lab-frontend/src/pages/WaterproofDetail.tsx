@@ -4,6 +4,7 @@ import { deleteWaterproofTest, fetchWaterproofTest, WaterproofRecord } from '../
 import { User } from '../api/auth'
 import SendResults from '../components/SendResults'
 import ProtocolOrderLink from '../components/ProtocolOrderLink'
+import DownloadProtocolPdf from '../components/DownloadProtocolPdf'
 
 interface WaterproofDetailProps {
   user: User | null
@@ -75,14 +76,17 @@ const WaterproofDetail: React.FC<WaterproofDetailProps> = ({ user, onLoginClick 
           <span className="section-eyebrow">ГОСТ 12730.5-2018 · п. 4</span>
           <h1 className="section-title">Протокол водонепроницаемости #{record.id}</h1>
         </div>
-        <button
-          type="button"
-          onClick={handleDelete}
-          disabled={deleting}
-          className="rounded-md border border-red-600 px-5 py-3 font-bold text-red-600 hover:bg-red-50 disabled:opacity-60"
-        >
-          {deleting ? 'Удаление...' : 'Удалить'}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <DownloadProtocolPdf kind="waterproof" protocolId={record.id} />
+          <button
+            type="button"
+            onClick={handleDelete}
+            disabled={deleting}
+            className="rounded-md border border-red-600 px-5 py-3 font-bold text-red-600 hover:bg-red-50 disabled:opacity-60"
+          >
+            {deleting ? 'Удаление...' : 'Удалить'}
+          </button>
+        </div>
       </div>
 
       <div className="lab-card space-y-6">

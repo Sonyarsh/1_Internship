@@ -91,11 +91,11 @@ const SendResults: React.FC<SendResultsProps> = ({
       <div>
         <h2 className="text-lg font-black text-navy">Отправить результаты</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Краткий протокол на email и/или в Telegram-бот.
+          На email и в Telegram уходит PDF протокола.
           {!canSend
             ? ' Сначала привяжите заявку и дождитесь статусов «Выполнена» + «Оплачено».'
             : config?.dry_run
-              ? ' Сейчас включён учебный режим: сообщения пишутся в notifications.log на сервере.'
+              ? ' Учебный режим: запись в notifications.log, PDF в notifications_pdf/.'
               : null}
         </p>
       </div>

@@ -4,6 +4,7 @@ import { CoreRecord, deleteCoreTest, fetchCoreTest } from '../api/core'
 import { User } from '../api/auth'
 import SendResults from '../components/SendResults'
 import ProtocolOrderLink from '../components/ProtocolOrderLink'
+import DownloadProtocolPdf from '../components/DownloadProtocolPdf'
 
 interface CoreDetailProps {
   user: User | null
@@ -74,14 +75,17 @@ const CoreDetail: React.FC<CoreDetailProps> = ({ user, onLoginClick }) => {
           <span className="section-eyebrow">ГОСТ 28570-2019</span>
           <h1 className="section-title">Протокол #{record.id}</h1>
         </div>
-        <button
-          type="button"
-          onClick={handleDelete}
-          disabled={deleting}
-          className="rounded-md border border-red-600 px-5 py-3 font-bold text-red-600 hover:bg-red-50 disabled:opacity-60"
-        >
-          {deleting ? 'Удаление...' : 'Удалить'}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <DownloadProtocolPdf kind="core" protocolId={record.id} />
+          <button
+            type="button"
+            onClick={handleDelete}
+            disabled={deleting}
+            className="rounded-md border border-red-600 px-5 py-3 font-bold text-red-600 hover:bg-red-50 disabled:opacity-60"
+          >
+            {deleting ? 'Удаление...' : 'Удалить'}
+          </button>
+        </div>
       </div>
 
       <div className="lab-card space-y-6">

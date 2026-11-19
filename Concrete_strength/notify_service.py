@@ -50,13 +50,38 @@ def notify_status() -> dict:
     }
 
 
-def send_email(to_email: str, subject: str, body: str) -> ChannelResult:
+def send_email(
+    to_email: str,
+    subject: str,
+    body: str,
+    pdf_bytes: bytes | None = None,
+    pdf_filename: str | None = None,
+) -> ChannelResult:
     to_email = (to_email or "").strip()
     if not to_email:
         return ChannelResult("email", False, "Не указан адрес получателя")
 
+    filename = pdf_filename or "protocol.pdf"
+    short_body = (
+        "Во вложении — PDF протокола испытания БетонЛаб.\n\n" + (body or "")
+        if pdf_bytes
+        else body
+    )
+
     if DRY_RUN or not SMTP_HOST or not SMTP_FROM:
-        _write_dry("email", to_email, subject, body)
+        if pdf_bytes:
+            pdf_dir = _DRY_LOG.parent / "notifications_pdf"
+            pdf_dir.mkdir(parents=True, exist_ok=True)
+            saved = pdf_dir / f"email-{filename}"
+            saved.write_bytes(pdf_bytes)
+            _write_dry(
+                "email-pdf",
+                to_email,
+                subject,
+                f"{short_body}\n\nPDF: {saved} ({len(pdf_bytes)} байт)",
+            )
+        else:
+            _write_dry("email", to_email, subject, short_body)
         mode = "dry-run" if DRY_RUN else "SMTP не настроен — сохранено локально"
         return ChannelResult("email", True, f"{mode}: {to_email}")
 
@@ -64,7 +89,14 @@ def send_email(to_email: str, subject: str, body: str) -> ChannelResult:
     msg["Subject"] = subject
     msg["From"] = SMTP_FROM
     msg["To"] = to_email
-    msg.set_content(body)
+    msg.set_content(short_body)
+    if pdf_bytes:
+        msg.add_attachment(
+            pdf_bytes,
+            maintype="application",
+            subtype="pdf",
+            filename=filename,
+        )
 
     try:
         if SMTP_USE_TLS:
@@ -79,16 +111,17 @@ def send_email(to_email: str, subject: str, body: str) -> ChannelResult:
                 if SMTP_USER:
                     server.login(SMTP_USER, SMTP_PASSWORD)
                 server.send_message(msg)
-        return ChannelResult("email", True, f"Отправлено на {to_email}")
+        detail = f"Отправлено на {to_email}" + (" (с PDF)" if pdf_bytes else "")
+        return ChannelResult("email", True, detail)
     except Exception as exc:  # noqa: BLE001 — отдаём текст клиенту
         logger.exception("email send failed")
         return ChannelResult("email", False, f"Ошибка SMTP: {exc}")
 
 
 def send_telegram(chat_id: str, text: str) -> ChannelResult:
+    """Устаревающий текстовый канал — оставлен для совместимости."""
     chat_id = (chat_id or "").strip() or TELEGRAM_CHAT_ID
 
-    # Учебный режим / без токена: пишем в лог даже без chat_id
     if DRY_RUN or not TELEGRAM_BOT_TOKEN:
         target = chat_id or "(не указан)"
         _write_dry("telegram", target, "Telegram", text)
@@ -124,6 +157,89 @@ def send_telegram(chat_id: str, text: str) -> ChannelResult:
     except Exception as exc:  # noqa: BLE001
         logger.exception("telegram send failed")
         return ChannelResult("telegram", False, str(exc))
+
+
+def send_telegram_document(
+    chat_id: str,
+    pdf_bytes: bytes,
+    filename: str,
+    caption: str = "",
+) -> ChannelResult:
+    """Отправка PDF-протокола через Telegram Bot API sendDocument."""
+    chat_id = (chat_id or "").strip() or TELEGRAM_CHAT_ID
+    filename = filename or "protocol.pdf"
+    caption = (caption or "")[:1024]
+
+    if DRY_RUN or not TELEGRAM_BOT_TOKEN:
+        target = chat_id or "(не указан)"
+        pdf_dir = _DRY_LOG.parent / "notifications_pdf"
+        pdf_dir.mkdir(parents=True, exist_ok=True)
+        safe_name = filename.replace("/", "_").replace("\\", "_")
+        saved = pdf_dir / safe_name
+        saved.write_bytes(pdf_bytes)
+        _write_dry(
+            "telegram-pdf",
+            target,
+            caption or filename,
+            f"PDF сохранён локально: {saved} ({len(pdf_bytes)} байт)",
+        )
+        mode = "dry-run" if DRY_RUN else "TELEGRAM_BOT_TOKEN не задан — PDF сохранён локально"
+        return ChannelResult("telegram", True, f"{mode}: {saved.name} → chat {target}")
+
+    if not chat_id:
+        return ChannelResult(
+            "telegram",
+            False,
+            "Не указан chat_id. Напишите боту /start и укажите id, либо задайте TELEGRAM_CHAT_ID в .env",
+        )
+
+    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendDocument"
+    fields = {"chat_id": chat_id}
+    if caption:
+        fields["caption"] = caption
+    body, content_type = _multipart_form(fields, pdf_bytes, filename)
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers={"Content-Type": content_type},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        if not data.get("ok"):
+            return ChannelResult("telegram", False, f"Telegram API: {data}")
+        return ChannelResult("telegram", True, f"PDF отправлен в chat {chat_id}")
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")
+        return ChannelResult("telegram", False, f"HTTP {exc.code}: {detail}")
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("telegram document send failed")
+        return ChannelResult("telegram", False, str(exc))
+
+
+def _multipart_form(
+    fields: dict[str, str],
+    file_bytes: bytes,
+    filename: str,
+) -> tuple[bytes, str]:
+    boundary = f"----BetonLab{os.urandom(8).hex()}"
+    lines: list[bytes] = []
+    for name, value in fields.items():
+        lines.append(f"--{boundary}".encode())
+        lines.append(f'Content-Disposition: form-data; name="{name}"'.encode())
+        lines.append(b"")
+        lines.append(value.encode("utf-8"))
+    lines.append(f"--{boundary}".encode())
+    lines.append(
+        f'Content-Disposition: form-data; name="document"; filename="{filename}"'.encode()
+    )
+    lines.append(b"Content-Type: application/pdf")
+    lines.append(b"")
+    lines.append(file_bytes)
+    lines.append(f"--{boundary}--".encode())
+    lines.append(b"")
+    return b"\r\n".join(lines), f"multipart/form-data; boundary={boundary}"
 
 
 def _write_dry(channel: str, target: str, subject: str, body: str) -> None:

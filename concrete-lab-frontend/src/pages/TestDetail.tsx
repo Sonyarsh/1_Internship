@@ -5,6 +5,7 @@ import { deleteRecord, fetchRecord, ConcreteStrengthRecord } from '../api/concre
 import { User } from '../api/auth'
 import SendResults from '../components/SendResults'
 import ProtocolOrderLink from '../components/ProtocolOrderLink'
+import DownloadProtocolPdf from '../components/DownloadProtocolPdf'
 
 interface TestDetailProps {
   user: User | null
@@ -104,6 +105,7 @@ const TestDetail: React.FC<TestDetailProps> = ({ user, onLoginClick }) => {
           <h1 className="section-title">Протокол #{record.id}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
+          <DownloadProtocolPdf kind="compression" protocolId={record.id} />
           <Link
             to={`/tests/compression/${record.id}/edit`}
             className="lab-button-primary"

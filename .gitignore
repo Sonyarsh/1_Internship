@@ -11,6 +11,7 @@
 
 # Notify dry-run log
 Concrete_strength/notifications.log
+Concrete_strength/notifications_pdf/
 
 # Node / Vite
 node_modules/

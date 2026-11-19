@@ -5,6 +5,7 @@ import { deleteFrostTest, fetchFrostTest, FrostRecord } from '../api/frost'
 import { User } from '../api/auth'
 import SendResults from '../components/SendResults'
 import ProtocolOrderLink from '../components/ProtocolOrderLink'
+import DownloadProtocolPdf from '../components/DownloadProtocolPdf'
 
 interface FrostDetailProps {
   user: User | null
@@ -86,10 +87,13 @@ const FrostDetail: React.FC<FrostDetailProps> = ({ user, onLoginClick }) => {
   return (
     <div className="mx-auto max-w-3xl space-y-6 py-8">
       <Link to="/tests/frost" className="text-sm font-bold text-primary hover:underline">← К протоколам</Link>
-      <div>
-        <span className="section-eyebrow">ГОСТ 10060-2012</span>
-        <h1 className="section-title">Протокол #{record.id}</h1>
-        <p className="mt-2 text-slate-600">{record.applicant_info} · {record.product_id} · {record.concrete_class}</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span className="section-eyebrow">ГОСТ 10060-2012</span>
+          <h1 className="section-title">Протокол #{record.id}</h1>
+          <p className="mt-2 text-slate-600">{record.applicant_info} · {record.product_id} · {record.concrete_class}</p>
+        </div>
+        <DownloadProtocolPdf kind="frost" protocolId={record.id} />
       </div>
       <p className={`border-l-4 px-4 py-3 text-sm ${record.project_mark_met ? 'border-green-600 bg-green-50 text-green-800' : 'border-amber-500 bg-amber-50 text-amber-900'}`}>
         {record.conclusion}
