@@ -23,6 +23,7 @@ import WaterproofDetail from './pages/WaterproofDetail'
 import Core from './pages/Core'
 import CoreDetail from './pages/CoreDetail'
 import AuthModal from './components/AuthModal'
+import AssistantWidget from './components/AssistantWidget'
 import { AUTH_EXPIRED_EVENT, clearSession, fetchMe, getToken, loadStoredUser, saveUser, User } from './api/auth'
 
 /** Старый адрес /frost/:id → /tests/frost/:id */
@@ -181,6 +182,8 @@ const App: React.FC = () => {
       </main>
 
       <Footer />
+
+      <AssistantWidget user={user} onLoginClick={() => openLogin()} />
 
       {isAuthModalOpen && (
         <AuthModal

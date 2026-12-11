@@ -1,3 +1,6 @@
+import asyncio
+from contextlib import asynccontextmanager
+
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,6 +16,11 @@ from core_router import router as core_router
 from notify_router import router as notify_router
 from service_order_router import router as service_order_router
 from admin_router import router as admin_router
+from assistant_router import router as assistant_router
+from telegram_link_worker import (
+    router as telegram_link_router,
+    run_telegram_link_polling,
+)
 import user_model  # таблица users
 import models  # таблица concrete_strengths
 import contact_model  # таблица contact_requests
@@ -39,10 +47,14 @@ def ensure_tables():
 
     if "users" in tables:
         user_columns = {col["name"] for col in insp.get_columns("users")}
-        if "phone" not in user_columns:
-            with engine.begin() as conn:
+        with engine.begin() as conn:
+            if "phone" not in user_columns:
                 conn.exec_driver_sql(
                     "ALTER TABLE users ADD COLUMN phone VARCHAR(30)"
+                )
+            if "telegram_id" not in user_columns:
+                conn.exec_driver_sql(
+                    "ALTER TABLE users ADD COLUMN telegram_id BIGINT UNIQUE"
                 )
 
     if "waterproof_tests" in tables:
@@ -90,7 +102,21 @@ def ensure_tables():
 
 ensure_tables()
 
-app = FastAPI(title="Concrete Strength API")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    polling_task = asyncio.create_task(run_telegram_link_polling())
+    try:
+        yield
+    finally:
+        polling_task.cancel()
+        try:
+            await polling_task
+        except asyncio.CancelledError:
+            pass
+
+
+app = FastAPI(title="Concrete Strength API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -147,6 +173,16 @@ app.include_router(
     admin_router,
     prefix="/admin",
     tags=["Admin"],
+)
+app.include_router(
+    assistant_router,
+    prefix="/assistant",
+    tags=["AI Assistant"],
+)
+app.include_router(
+    telegram_link_router,
+    prefix="/users",
+    tags=["Users"],
 )
 
 
