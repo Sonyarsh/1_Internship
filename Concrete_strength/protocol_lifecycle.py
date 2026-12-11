@@ -98,3 +98,20 @@ def validate_order_for_kind(
             detail=f"Заявка №{order.id} другой услуги ({order.service_title})",
         )
     return order.id
+
+
+def resolve_protocol_user_id(
+    db: Session,
+    service_order_id: int | None,
+    fallback_user_id: int,
+) -> int:
+    """Определить владельца протокола по заявке (если у заявки есть user_id)."""
+    if service_order_id is not None:
+        order = (
+            db.query(service_order_model.ServiceOrder)
+            .filter(service_order_model.ServiceOrder.id == service_order_id)
+            .first()
+        )
+        if order is not None and order.user_id is not None:
+            return order.user_id
+    return fallback_user_id

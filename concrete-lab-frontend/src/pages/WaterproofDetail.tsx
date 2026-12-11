@@ -78,14 +78,16 @@ const WaterproofDetail: React.FC<WaterproofDetailProps> = ({ user, onLoginClick 
         </div>
         <div className="flex flex-wrap gap-2">
           <DownloadProtocolPdf kind="waterproof" protocolId={record.id} />
-          <button
-            type="button"
-            onClick={handleDelete}
-            disabled={deleting}
-            className="rounded-md border border-red-600 px-5 py-3 font-bold text-red-600 hover:bg-red-50 disabled:opacity-60"
-          >
-            {deleting ? 'Удаление...' : 'Удалить'}
-          </button>
+          {user.role === 'admin' && (
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={deleting}
+              className="rounded-md border border-red-600 px-5 py-3 font-bold text-red-600 hover:bg-red-50 disabled:opacity-60"
+            >
+              {deleting ? 'Удаление...' : 'Удалить'}
+            </button>
+          )}
         </div>
       </div>
 

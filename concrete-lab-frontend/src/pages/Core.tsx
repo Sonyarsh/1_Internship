@@ -177,6 +177,11 @@ const Core: React.FC<CoreProps> = ({ user, onLoginClick }) => {
         </p>
       </div>
 
+      {user.role !== 'admin' ? (
+        <div className="border-l-4 border-primary bg-primary-light/50 px-5 py-4 text-sm text-navy">
+          Ввод величин по испытаниям доступен только администратору. Ниже отображаются ваши протоколы для просмотра и скачивания PDF.
+        </div>
+      ) : (
       <form onSubmit={handleSubmit} className="lab-card space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-black text-navy">Протокол</h2>
@@ -283,9 +288,12 @@ const Core: React.FC<CoreProps> = ({ user, onLoginClick }) => {
           {loading ? 'Расчёт...' : 'Рассчитать и сохранить'}
         </button>
       </form>
+      )}
 
       <section>
-        <h2 className="mb-4 text-2xl font-black text-navy">Мои протоколы</h2>
+        <h2 className="mb-4 text-2xl font-black text-navy">
+          {user.role === 'admin' ? 'Все протоколы' : 'Мои протоколы'}
+        </h2>
         {records.length === 0 ? (
           <p className="text-slate-500">Пока нет протоколов по ГОСТ 28570.</p>
         ) : (

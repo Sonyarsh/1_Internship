@@ -137,6 +137,21 @@ const TestEdit: React.FC<TestEditProps> = ({ user, onLoginClick }) => {
     )
   }
 
+  if (user.role !== 'admin') {
+    return (
+      <div className="py-20 text-center">
+        <span className="section-eyebrow">Ограничение доступа</span>
+        <h2 className="mb-4 mt-2 text-3xl font-black text-navy">Доступ только для администратора</h2>
+        <p className="mb-6 text-slate-600">
+          Редактировать величины испытаний может только администратор лаборатории.
+        </p>
+        <Link to={`/tests/compression/${id}`} className="lab-button-primary">
+          ← К протоколу
+        </Link>
+      </div>
+    )
+  }
+
   if (loading) {
     return <p className="text-gray-500 py-12">Загрузка...</p>
   }

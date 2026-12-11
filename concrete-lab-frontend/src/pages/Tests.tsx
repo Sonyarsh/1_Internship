@@ -164,10 +164,17 @@ const Tests: React.FC<TestsProps> = ({ user, onLoginClick }) => {
         <span className="section-eyebrow mt-5">Новый протокол</span>
         <h1 className="section-title">Испытание бетона на сжатие</h1>
         <p className="mt-3 text-slate-600">
-          Заполните протокол. Средние размеры и прочность fc посчитает сервер.
+          {user.role === 'admin'
+            ? 'Заполните протокол. Средние размеры и прочность fc посчитает сервер.'
+            : 'Режим просмотра. Ввод величин и создание протоколов выполняет администратор лаборатории.'}
         </p>
       </div>
 
+      {user.role !== 'admin' ? (
+        <div className="border-l-4 border-primary bg-primary-light/50 px-5 py-4 text-sm text-navy">
+          Ввод величин по испытаниям доступен только администратору. Ниже отображаются ваши протоколы для просмотра и скачивания PDF.
+        </div>
+      ) : (
       <form onSubmit={handleSubmit} className="lab-card space-y-8">
         <section className="space-y-4 border-b border-slate-200 pb-8">
           <h2 className="text-xl font-black text-navy"><span className="mr-3 text-primary">01</span>Об объекте</h2>
@@ -242,12 +249,15 @@ const Tests: React.FC<TestsProps> = ({ user, onLoginClick }) => {
           {loading ? 'Сохранение...' : 'Сохранить испытание'}
         </button>
       </form>
+      )}
 
       <section>
         <div className="mb-5 flex items-end justify-between gap-4">
           <div>
             <span className="text-xs font-bold uppercase tracking-widest text-primary">Архив</span>
-            <h2 className="mt-1 text-2xl font-black text-navy">Мои протоколы</h2>
+            <h2 className="mt-1 text-2xl font-black text-navy">
+              {user.role === 'admin' ? 'Все протоколы' : 'Мои протоколы'}
+            </h2>
           </div>
           <span className="text-sm text-slate-500">Записей: {records.length}</span>
         </div>

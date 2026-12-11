@@ -126,16 +126,18 @@ const Services: React.FC<ServicesProps> = ({ user }) => {
           </div>
           <div>
             <h3 className="flex items-center gap-2 text-lg font-extrabold text-navy">
-              <ClipboardList size={20} className="text-primary" /> Работать с протоколами
+              <ClipboardList size={20} className="text-primary" /> Протоколы испытаний
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Цифровые журналы испытаний — для авторизованных пользователей лаборатории.
+              {user?.role === 'admin'
+                ? 'Цифровые журналы испытаний и ввод результатов — в панели лаборатории.'
+                : 'Готовые протоколы испытаний доступны для просмотра и скачивания в вашем личном кабинете.'}
             </p>
             <Link
-              to="/tests"
+              to={user?.role === 'admin' ? '/admin' : '/profile'}
               className="mt-5 inline-flex rounded-md bg-primary px-5 py-2.5 font-bold text-white transition hover:bg-primary-dark"
             >
-              Открыть испытания
+              {user?.role === 'admin' ? 'Открыть панель администратора' : 'Перейти в личный кабинет'}
             </Link>
           </div>
         </div>

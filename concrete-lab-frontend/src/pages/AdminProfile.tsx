@@ -40,8 +40,13 @@ import {
 } from '../api/serviceOrders'
 import { COUNTRY_CODES, findCountry, splitPhone } from '../phone'
 import PasswordInput from '../components/PasswordInput'
+import Tests from './Tests'
+import Frost from './Frost'
+import Waterproof from './Waterproof'
+import Core from './Core'
 
-type Tab = 'dashboard' | 'users' | 'orders' | 'messages' | 'account' | 'settings'
+type Tab = 'dashboard' | 'tests' | 'users' | 'orders' | 'messages' | 'account' | 'settings'
+type TestKind = 'compression' | 'frost' | 'waterproof' | 'core'
 
 interface AdminProfileProps {
   user: AuthUser | null
@@ -71,6 +76,7 @@ const AdminProfile: React.FC<AdminProfileProps> = ({
   onLoginClick,
 }) => {
   const [tab, setTab] = useState<Tab>('dashboard')
+  const [testKind, setTestKind] = useState<TestKind>('compression')
   const [summary, setSummary] = useState<AdminSummary | null>(null)
   const [users, setUsers] = useState<AuthUser[]>([])
   const [orders, setOrders] = useState<ServiceOrder[]>([])
@@ -317,17 +323,12 @@ const AdminProfile: React.FC<AdminProfileProps> = ({
       <div className="flex flex-col gap-8 lg:flex-row">
         <aside className="h-fit w-full bg-navy p-4 text-white lg:w-64">
           {navBtn('dashboard', <LayoutDashboard size={20} />, 'Панель')}
+          {navBtn('tests', <FlaskConical size={20} />, 'Ввод испытаний')}
           {navBtn('orders', <ClipboardList size={20} />, 'Заказы услуг')}
           {navBtn('messages', <Inbox size={20} />, 'Сообщения')}
           {navBtn('users', <Users size={20} />, 'Пользователи')}
           {navBtn('account', <Shield size={20} />, 'Аккаунт')}
           {navBtn('settings', <Settings size={20} />, 'Пароль')}
-          <Link
-            to="/tests"
-            className="mt-2 flex w-full items-center gap-3 px-4 py-3 font-medium text-slate-300 transition hover:bg-white/10 hover:text-white"
-          >
-            <FlaskConical size={20} /> Испытания
-          </Link>
           <div className="mt-4 border-t border-white/10 pt-4">
             <button
               type="button"
@@ -461,8 +462,71 @@ const AdminProfile: React.FC<AdminProfileProps> = ({
                         </select>
                       </label>
                     </div>
+                    {(['compression', 'frost', 'waterproof', 'core'] as const).includes(
+                      o.service_key as TestKind
+                    ) && (
+                      <div className="pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTestKind(o.service_key as TestKind)
+                            setTab('tests')
+                          }}
+                          className="inline-flex items-center gap-2 rounded-md border border-primary px-3 py-1.5 text-xs font-bold text-primary transition hover:bg-primary-light"
+                        >
+                          <FlaskConical size={14} /> Внести результаты испытания
+                        </button>
+                      </div>
+                    )}
                   </article>
                 ))
+              )}
+            </div>
+          )}
+
+          {tab === 'tests' && (
+            <div className="space-y-6">
+              <div className="lab-card">
+                <h2 className="text-2xl font-black text-navy">Ввод величин и сохранение протокола</h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Выберите вид испытания, введите измеренные величины и сохраните протокол.
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {(
+                    [
+                      ['compression', 'Сжатие (ГОСТ 10180)'],
+                      ['frost', 'Морозостойкость (ГОСТ 10060)'],
+                      ['waterproof', 'Водонепроницаемость (ГОСТ 12730.5)'],
+                      ['core', 'В конструкциях (ГОСТ 28570)'],
+                    ] as [TestKind, string][]
+                  ).map(([kind, label]) => (
+                    <button
+                      key={kind}
+                      type="button"
+                      onClick={() => setTestKind(kind)}
+                      className={`rounded-md px-4 py-2 text-sm font-bold transition ${
+                        testKind === kind
+                          ? 'bg-primary text-white'
+                          : 'border border-slate-200 bg-white text-navy hover:bg-slate-50'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {testKind === 'compression' && (
+                <Tests user={user} onLoginClick={onLoginClick} />
+              )}
+              {testKind === 'frost' && (
+                <Frost user={user} onLoginClick={onLoginClick} />
+              )}
+              {testKind === 'waterproof' && (
+                <Waterproof user={user} onLoginClick={onLoginClick} />
+              )}
+              {testKind === 'core' && (
+                <Core user={user} onLoginClick={onLoginClick} />
               )}
             </div>
           )}

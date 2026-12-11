@@ -66,9 +66,11 @@ const Header: React.FC<HeaderProps> = ({ user, onLoginClick, onLogout }) => {
           <Link to="/services" className="transition-colors hover:text-primary">
             Услуги
           </Link>
-          <Link to="/tests" className="transition-colors hover:text-primary">
-            Испытания
-          </Link>
+          {user?.role === 'admin' && (
+            <Link to="/tests" className="transition-colors hover:text-primary">
+              Испытания
+            </Link>
+          )}
           <Link to="/about" className="transition-colors hover:text-primary">
             О лаборатории
           </Link>
@@ -144,9 +146,11 @@ const Header: React.FC<HeaderProps> = ({ user, onLoginClick, onLogout }) => {
             <Link to="/services" className={navLinkClass} onClick={closeMenu}>
               Услуги
             </Link>
-            <Link to="/tests" className={navLinkClass} onClick={closeMenu}>
-              Испытания
-            </Link>
+            {user?.role === 'admin' && (
+              <Link to="/tests" className={navLinkClass} onClick={closeMenu}>
+                Испытания
+              </Link>
+            )}
             <Link to="/about" className={navLinkClass} onClick={closeMenu}>
               О лаборатории
             </Link>

@@ -8,3 +8,5 @@ python-multipart
 psycopg2-binary
 python-dotenv
 fpdf2
+google-genai
+aiogram>=3.0.0,<3.18.0

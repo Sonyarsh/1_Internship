@@ -40,7 +40,6 @@ const Footer: React.FC = () => {
             <h3 className="font-extrabold">Навигация</h3>
             <ul className="mt-5 space-y-3 text-sm text-slate-300">
               <li><Link to="/services" className="transition hover:text-white">Услуги</Link></li>
-              <li><Link to="/tests" className="transition hover:text-white">Испытания</Link></li>
               <li><Link to="/about" className="transition hover:text-white">О лаборатории</Link></li>
               <li><Link to="/profile" className="transition hover:text-white">Личный кабинет</Link></li>
             </ul>
