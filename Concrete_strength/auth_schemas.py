@@ -41,6 +41,7 @@ class UserResponse(BaseModel):
     name: str
     email: EmailStr
     phone: str | None = None
+    telegram_id: int | None = None
     role: str
 
     class Config:

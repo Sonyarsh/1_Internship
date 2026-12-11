@@ -27,6 +27,8 @@ SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "").strip()
 SMTP_FROM = os.getenv("SMTP_FROM", "").strip() or SMTP_USER
 SMTP_USE_TLS = os.getenv("SMTP_USE_TLS", "true").strip().lower() not in {"0", "false", "no"}
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+TELEGRAM_LAB_BOT_TOKEN = os.getenv("TELEGRAM_LAB_BOT_TOKEN", "").strip()
+LAB_BOT_TOKEN = TELEGRAM_LAB_BOT_TOKEN or TELEGRAM_BOT_TOKEN
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 
 _DRY_LOG = Path(__file__).resolve().parent / "notifications.log"
@@ -43,7 +45,7 @@ def notify_status() -> dict:
     return {
         "dry_run": DRY_RUN,
         "email_configured": bool(SMTP_HOST and SMTP_FROM and (SMTP_USER or not SMTP_PASSWORD)),
-        "telegram_configured": bool(TELEGRAM_BOT_TOKEN),
+        "telegram_configured": bool(LAB_BOT_TOKEN),
         "default_telegram_chat_id": TELEGRAM_CHAT_ID or None,
         "smtp_host": SMTP_HOST or None,
         "smtp_from": SMTP_FROM or None,
@@ -122,10 +124,10 @@ def send_telegram(chat_id: str, text: str) -> ChannelResult:
     """Устаревающий текстовый канал — оставлен для совместимости."""
     chat_id = (chat_id or "").strip() or TELEGRAM_CHAT_ID
 
-    if DRY_RUN or not TELEGRAM_BOT_TOKEN:
+    if DRY_RUN or not LAB_BOT_TOKEN:
         target = chat_id or "(не указан)"
         _write_dry("telegram", target, "Telegram", text)
-        mode = "dry-run" if DRY_RUN else "TELEGRAM_BOT_TOKEN не задан — сохранено локально"
+        mode = "dry-run" if DRY_RUN else "TELEGRAM_LAB_BOT_TOKEN не задан — сохранено локально"
         return ChannelResult("telegram", True, f"{mode}: chat {target}")
 
     if not chat_id:
@@ -135,7 +137,7 @@ def send_telegram(chat_id: str, text: str) -> ChannelResult:
             "Не указан chat_id. Напишите боту /start и укажите id, либо задайте TELEGRAM_CHAT_ID в .env",
         )
 
-    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+    url = f"https://api.telegram.org/bot{LAB_BOT_TOKEN}/sendMessage"
     payload = json.dumps(
         {"chat_id": chat_id, "text": text, "disable_web_page_preview": True}
     ).encode("utf-8")
@@ -170,7 +172,7 @@ def send_telegram_document(
     filename = filename or "protocol.pdf"
     caption = (caption or "")[:1024]
 
-    if DRY_RUN or not TELEGRAM_BOT_TOKEN:
+    if DRY_RUN or not LAB_BOT_TOKEN:
         target = chat_id or "(не указан)"
         pdf_dir = _DRY_LOG.parent / "notifications_pdf"
         pdf_dir.mkdir(parents=True, exist_ok=True)
@@ -183,7 +185,7 @@ def send_telegram_document(
             caption or filename,
             f"PDF сохранён локально: {saved} ({len(pdf_bytes)} байт)",
         )
-        mode = "dry-run" if DRY_RUN else "TELEGRAM_BOT_TOKEN не задан — PDF сохранён локально"
+        mode = "dry-run" if DRY_RUN else "TELEGRAM_LAB_BOT_TOKEN не задан — PDF сохранён локально"
         return ChannelResult("telegram", True, f"{mode}: {saved.name} → chat {target}")
 
     if not chat_id:
@@ -193,7 +195,7 @@ def send_telegram_document(
             "Не указан chat_id. Напишите боту /start и укажите id, либо задайте TELEGRAM_CHAT_ID в .env",
         )
 
-    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendDocument"
+    url = f"https://api.telegram.org/bot{LAB_BOT_TOKEN}/sendDocument"
     fields = {"chat_id": chat_id}
     if caption:
         fields["caption"] = caption

@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { User, Settings, LogOut, Package, FlaskConical, ClipboardList } from 'lucide-react'
+import { User, Settings, LogOut, Package, FlaskConical, ClipboardList, Send, RefreshCw } from 'lucide-react'
 import axios from 'axios'
 import {
   changePassword,
+  createTelegramLink,
+  fetchMe,
   getToken,
   saveSession,
   saveUser,
   type User as AuthUser,
+  unlinkTelegram,
   updateProfile,
 } from '../api/auth'
 import { fetchRecords } from '../api/concrete'
@@ -66,6 +69,61 @@ const Profile: React.FC<ProfileProps> = ({ user, onLogout, onUserUpdate }) => {
   const [serviceOrders, setServiceOrders] = useState<ServiceOrder[]>([])
   const [serviceLoading, setServiceLoading] = useState(false)
   const [serviceError, setServiceError] = useState('')
+
+  const [tgLoading, setTgLoading] = useState(false)
+  const [tgError, setTgError] = useState('')
+  const [tgMsg, setTgMsg] = useState('')
+  const [tgPolling, setTgPolling] = useState(false)
+
+  const refreshCurrentUser = async () => {
+    try {
+      const fresh = await fetchMe()
+      saveUser(fresh)
+      onUserUpdate(fresh)
+      return fresh
+    } catch {
+      return null
+    }
+  }
+
+  useEffect(() => {
+    if (!user || tab !== 'profile') return
+    void refreshCurrentUser()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab])
+
+  useEffect(() => {
+    if (!tgPolling) return
+    let cancelled = false
+    const interval = window.setInterval(async () => {
+      const fresh = await refreshCurrentUser()
+      if (!cancelled && fresh?.telegram_id) {
+        setTgPolling(false)
+        setTgMsg('Telegram успешно подключён')
+      }
+    }, 3000)
+    const stopTimer = window.setTimeout(() => {
+      setTgPolling(false)
+    }, 120000)
+
+    const onFocus = () => {
+      void refreshCurrentUser().then((fresh) => {
+        if (!cancelled && fresh?.telegram_id) {
+          setTgPolling(false)
+          setTgMsg('Telegram успешно подключён')
+        }
+      })
+    }
+    window.addEventListener('focus', onFocus)
+
+    return () => {
+      cancelled = true
+      window.clearInterval(interval)
+      window.clearTimeout(stopTimer)
+      window.removeEventListener('focus', onFocus)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tgPolling])
 
   useEffect(() => {
     if (!user) return
@@ -284,6 +342,65 @@ const Profile: React.FC<ProfileProps> = ({ user, onLogout, onUserUpdate }) => {
     }
   }
 
+  const handleConnectTelegram = async () => {
+    setTgError('')
+    setTgMsg('')
+    setTgLoading(true)
+    try {
+      const { url } = await createTelegramLink()
+      window.open(url, '_blank', 'noopener,noreferrer')
+      setTgPolling(true)
+      setTgMsg('Откройте бота в Telegram и нажмите «Start» — статус обновится автоматически.')
+    } catch (err) {
+      if (axios.isAxiosError(err)) {
+        const detail = err.response?.data?.detail
+        setTgError(typeof detail === 'string' ? detail : 'Не удалось создать ссылку для Telegram')
+      } else {
+        setTgError('Ошибка сети')
+      }
+    } finally {
+      setTgLoading(false)
+    }
+  }
+
+  const handleUnlinkTelegram = async () => {
+    setTgError('')
+    setTgMsg('')
+    setTgLoading(true)
+    try {
+      const updated = await unlinkTelegram()
+      saveUser(updated)
+      onUserUpdate(updated)
+      setTgPolling(false)
+      setTgMsg('Telegram отвязан от аккаунта')
+    } catch (err) {
+      if (axios.isAxiosError(err)) {
+        const detail = err.response?.data?.detail
+        setTgError(typeof detail === 'string' ? detail : 'Не удалось отвязать Telegram')
+      } else {
+        setTgError('Ошибка сети')
+      }
+    } finally {
+      setTgLoading(false)
+    }
+  }
+
+  const handleRefreshTelegramStatus = async () => {
+    setTgError('')
+    setTgLoading(true)
+    try {
+      const fresh = await refreshCurrentUser()
+      if (fresh?.telegram_id) {
+        setTgPolling(false)
+        setTgMsg('Telegram подключён')
+      } else {
+        setTgMsg('Telegram пока не привязан')
+      }
+    } finally {
+      setTgLoading(false)
+    }
+  }
+
   return (
     <div className="mx-auto max-w-5xl py-8 md:py-12">
       <div className="mb-9">
@@ -392,6 +509,63 @@ const Profile: React.FC<ProfileProps> = ({ user, onLogout, onUserUpdate }) => {
                   {nameLoading ? 'Сохранение...' : 'Сохранить'}
                 </button>
               </form>
+
+              <div className="mt-8 border-t border-slate-100 pt-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h3 className="text-lg font-extrabold text-navy">Уведомления в Telegram</h3>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Получайте готовые PDF-протоколы и уведомления о статусе заявок в Telegram.
+                    </p>
+                  </div>
+                  {user.telegram_id ? (
+                    <span className="inline-flex items-center gap-2 rounded-full bg-green-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-green-700">
+                      Подключено
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-slate-600">
+                      Не подключено
+                    </span>
+                  )}
+                </div>
+
+                {tgError && <p className="mt-3 text-sm text-red-600">{tgError}</p>}
+                {tgMsg && <p className="mt-3 text-sm text-green-700">{tgMsg}</p>}
+
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  {user.telegram_id ? (
+                    <button
+                      type="button"
+                      onClick={handleUnlinkTelegram}
+                      disabled={tgLoading}
+                      className="inline-flex items-center gap-2 border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-60"
+                    >
+                      {tgLoading ? 'Отвязка...' : 'Отвязать'}
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleConnectTelegram}
+                        disabled={tgLoading}
+                        className="lab-button-primary gap-2"
+                      >
+                        <Send size={16} />
+                        {tgLoading ? 'Создание ссылки...' : 'Подключить Telegram'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleRefreshTelegramStatus}
+                        disabled={tgLoading}
+                        className="inline-flex items-center gap-2 border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-navy transition hover:bg-slate-50 disabled:opacity-60"
+                      >
+                        <RefreshCw size={15} className={tgPolling ? 'animate-spin' : ''} />
+                        Обновить статус
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
             </div>
           )}
 
@@ -401,11 +575,11 @@ const Profile: React.FC<ProfileProps> = ({ user, onLogout, onUserUpdate }) => {
                 <div>
                   <h2 className="text-2xl font-black text-navy">Мои протоколы</h2>
                   <p className="mt-2 text-sm text-slate-500">
-                    Результаты испытаний, привязанные к вашему аккаунту.
+                    Результаты испытаний, привязанные к вашему аккаунту (режим просмотра).
                   </p>
                 </div>
-                <Link to="/tests" className="lab-button-primary gap-2">
-                  <FlaskConical size={17} /> Новое испытание
+                <Link to="/services" className="lab-button-primary gap-2">
+                  <FlaskConical size={17} /> Заказать испытание
                 </Link>
               </div>
 
@@ -421,7 +595,7 @@ const Profile: React.FC<ProfileProps> = ({ user, onLogout, onUserUpdate }) => {
                   <Package className="mx-auto text-slate-300" size={40} />
                   <p className="mt-4 font-semibold text-navy">Протоколов пока нет</p>
                   <p className="mt-2 text-sm text-slate-500">
-                    Создайте протокол на странице «Испытания».
+                    Протоколы появятся здесь после проведения испытаний администратором лаборатории.
                   </p>
                 </div>
               )}

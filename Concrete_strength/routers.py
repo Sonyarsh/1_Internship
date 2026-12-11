@@ -5,23 +5,19 @@ from typing import List
 import models
 import schemas
 from database import get_session
-from deps import get_current_user
-from protocol_lifecycle import validate_order_for_kind
+from deps import get_current_user, require_admin
+from protocol_lifecycle import resolve_protocol_user_id, validate_order_for_kind
 from user_model import User
 
 router = APIRouter()
 
 
-def get_owned_record(db: Session, item_id: int, user: User) -> models.ConcreteStrength:
-    """Запись существует и принадлежит текущему пользователю."""
-    item = (
-        db.query(models.ConcreteStrength)
-        .filter(
-            models.ConcreteStrength.id == item_id,
-            models.ConcreteStrength.user_id == user.id,
-        )
-        .first()
-    )
+def get_accessible_record(db: Session, item_id: int, user: User) -> models.ConcreteStrength:
+    """Запись существует и доступна пользователю (владелец или admin)."""
+    q = db.query(models.ConcreteStrength).filter(models.ConcreteStrength.id == item_id)
+    if user.role != "admin":
+        q = q.filter(models.ConcreteStrength.user_id == user.id)
+    item = q.first()
     if item is None:
         raise HTTPException(status_code=404, detail="Запись не найдена")
     return item
@@ -31,14 +27,15 @@ def get_owned_record(db: Session, item_id: int, user: User) -> models.ConcreteSt
 def create_record(
     data: schemas.ConcreteStrengthCreate,
     db: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
+    current_admin: User = Depends(require_admin),
 ):
     payload = data.model_dump()
-    payload["service_order_id"] = validate_order_for_kind(
+    order_id = validate_order_for_kind(
         db, "compression", payload.get("service_order_id")
     )
+    payload["service_order_id"] = order_id
     db_item = models.ConcreteStrength(**payload)
-    db_item.user_id = current_user.id
+    db_item.user_id = resolve_protocol_user_id(db, order_id, current_admin.id)
     db_item.calculate_fields()
     db.add(db_item)
     db.commit()
@@ -53,13 +50,10 @@ def get_all_records(
     db: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    return (
-        db.query(models.ConcreteStrength)
-        .filter(models.ConcreteStrength.user_id == current_user.id)
-        .offset(skip)
-        .limit(limit)
-        .all()
-    )
+    q = db.query(models.ConcreteStrength)
+    if current_user.role != "admin":
+        q = q.filter(models.ConcreteStrength.user_id == current_user.id)
+    return q.order_by(models.ConcreteStrength.id.desc()).offset(skip).limit(limit).all()
 
 
 @router.get("/{item_id}", response_model=schemas.ConcreteStrengthResponse)
@@ -68,7 +62,7 @@ def get_record(
     db: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    return get_owned_record(db, item_id, current_user)
+    return get_accessible_record(db, item_id, current_user)
 
 
 @router.patch("/{item_id}", response_model=schemas.ConcreteStrengthResponse)
@@ -76,11 +70,20 @@ def update_record(
     item_id: int,
     data: schemas.ConcreteStrengthCreate,
     db: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
+    current_admin: User = Depends(require_admin),
 ):
-    item = get_owned_record(db, item_id, current_user)
-    for key, value in data.model_dump().items():
+    item = get_accessible_record(db, item_id, current_admin)
+    payload = data.model_dump()
+    if "service_order_id" in payload:
+        payload["service_order_id"] = validate_order_for_kind(
+            db, "compression", payload.get("service_order_id")
+        )
+    for key, value in payload.items():
         setattr(item, key, value)
+    if payload.get("service_order_id") is not None:
+        item.user_id = resolve_protocol_user_id(
+            db, payload.get("service_order_id"), item.user_id or current_admin.id
+        )
     item.calculate_fields()
     db.add(item)
     db.commit()
@@ -92,9 +95,9 @@ def update_record(
 def delete_record(
     item_id: int,
     db: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
+    current_admin: User = Depends(require_admin),
 ):
-    item = get_owned_record(db, item_id, current_user)
+    item = get_accessible_record(db, item_id, current_admin)
     db.delete(item)
     db.commit()
     return None

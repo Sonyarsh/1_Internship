@@ -10,6 +10,7 @@ export type User = {
   name: string
   email: string
   phone?: string | null
+  telegram_id?: number | null
   role: 'user' | 'admin' | string
 }
 
@@ -132,6 +133,24 @@ export async function changePassword(data: {
   await api.post('/auth/change-password', data, {
     headers: { Authorization: `Bearer ${token}` },
   })
+}
+
+export async function createTelegramLink(): Promise<{ url: string; expires_in: number }> {
+  const token = getToken()
+  const { data } = await api.post<{ url: string; expires_in: number }>(
+    '/users/me/telegram-link',
+    {},
+    { headers: { Authorization: `Bearer ${token}` } },
+  )
+  return data
+}
+
+export async function unlinkTelegram(): Promise<User> {
+  const token = getToken()
+  const { data } = await api.delete<User>('/users/me/telegram-link', {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  return data
 }
 
 export default api
