@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, model_validator
 
 
 ServiceKey = Literal["compression", "frost", "waterproof", "core"]
@@ -52,6 +52,14 @@ class ServiceOrderCreate(BaseModel):
     service_key: ServiceKey
     quantity: int = Field(default=1, ge=1, le=50)
     message: str | None = Field(default=None, max_length=1000)
+
+    @model_validator(mode="after")
+    def validate_contact_and_service(self) -> "ServiceOrderCreate":
+        if self.service_key not in SERVICE_CATALOG:
+            raise ValueError("Указан неподдерживаемый тип испытания")
+        if not str(self.email or "").strip() and not (self.phone or "").strip():
+            raise ValueError("Укажите email или телефон для связи")
+        return self
 
 
 class ServiceOrderUpdate(BaseModel):

@@ -16,6 +16,7 @@ from auth_schemas import (
     PasswordChange,
 )
 from deps import SECRET_KEY, ALGORITHM, get_current_user
+from service_order_router import link_guest_orders_to_user
 
 router = APIRouter()
 
@@ -63,6 +64,7 @@ def register(data: UserCreate, db: Session = Depends(get_session)):
     db.add(user)
     db.commit()
     db.refresh(user)
+    link_guest_orders_to_user(db, user)
     return user
 
 
@@ -78,6 +80,8 @@ def login(data: UserLogin, db: Session = Depends(get_session)):
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Неверный email или пароль",
         )
+
+    link_guest_orders_to_user(db, user)
 
     return TokenResponse(
         access_token=create_access_token(user.id),

@@ -103,7 +103,7 @@ const App: React.FC = () => {
 
       <main className={isFullWidthPage ? 'flex-grow' : 'site-container flex-grow py-8'}>
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<Home user={user} />} />
           <Route path="/about" element={<About />} />
           <Route path="/services" element={<Services user={user} />} />
           <Route path="/tests" element={<TestsHub />} />

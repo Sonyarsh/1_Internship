@@ -1,5 +1,6 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import axios from 'axios'
 import {
   ArrowRight,
   CheckCircle2,
@@ -12,6 +13,8 @@ import {
   Snowflake,
 } from 'lucide-react'
 import { createContactRequest } from '../api/contact'
+import { createServiceOrder, type ServiceKey } from '../api/serviceOrders'
+import type { User } from '../api/auth'
 
 const SERVICE_OPTIONS = [
   'Испытание на сжатие',
@@ -21,16 +24,40 @@ const SERVICE_OPTIONS = [
   'Другое',
 ]
 
-const Home: React.FC = () => {
-  const [name, setName] = useState('')
-  const [phone, setPhone] = useState('')
-  const [email, setEmail] = useState('')
+const ORDER_SERVICE_OPTIONS: { key: ServiceKey; label: string }[] = [
+  { key: 'compression', label: 'Испытание на сжатие (ГОСТ 10180) — от 50 BYN' },
+  { key: 'frost', label: 'Морозостойкость (ГОСТ 10060-2012) — от 120 BYN' },
+  { key: 'waterproof', label: 'Водонепроницаемость (ГОСТ 12730.5-2018) — от 100 BYN' },
+  { key: 'core', label: 'Испытание на сжатие в конструкциях / керны (ГОСТ 28570-2019) — от 90 BYN' },
+]
+
+type FormMode = 'contact' | 'order'
+
+interface HomeProps {
+  user?: User | null
+}
+
+const Home: React.FC<HomeProps> = ({ user = null }) => {
+  const [formMode, setFormMode] = useState<FormMode>('contact')
+  const [name, setName] = useState(user?.name ?? '')
+  const [phone, setPhone] = useState(user?.phone ?? '')
+  const [email, setEmail] = useState(user?.email ?? '')
   const [serviceType, setServiceType] = useState('')
+  const [serviceKey, setServiceKey] = useState<ServiceKey | ''>('')
+  const [quantity, setQuantity] = useState('1')
   const [message, setMessage] = useState('')
   const [sending, setSending] = useState(false)
   const [formError, setFormError] = useState('')
   const [formSuccess, setFormSuccess] = useState(false)
+  const [createdOrderId, setCreatedOrderId] = useState<number | null>(null)
   const [copiedKey, setCopiedKey] = useState<'phone' | 'email' | null>(null)
+
+  useEffect(() => {
+    if (!user) return
+    setName((prev) => prev || user.name || '')
+    setEmail((prev) => prev || user.email || '')
+    setPhone((prev) => prev || user.phone || '')
+  }, [user])
 
   async function copyContact(key: 'phone' | 'email', value: string) {
     try {
@@ -72,27 +99,61 @@ const Home: React.FC = () => {
     ['04', 'Протокол', 'Выдаём документированные результаты и расчёты.'],
   ]
 
+  function switchMode(mode: FormMode) {
+    setFormMode(mode)
+    setFormError('')
+    setFormSuccess(false)
+    setCreatedOrderId(null)
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setFormError('')
     setFormSuccess(false)
+    setCreatedOrderId(null)
     setSending(true)
     try {
-      await createContactRequest({
-        name,
-        phone: phone || undefined,
-        email,
-        service_type: serviceType || undefined,
-        message,
-      })
-      setFormSuccess(true)
-      setName('')
-      setPhone('')
-      setEmail('')
-      setServiceType('')
-      setMessage('')
-    } catch {
-      setFormError('Не удалось отправить заявку. Проверьте поля и что API запущен.')
+      if (formMode === 'order') {
+        if (!serviceKey) {
+          setFormError('Выберите вид испытания из списка.')
+          setSending(false)
+          return
+        }
+        const created = await createServiceOrder({
+          name: name.trim(),
+          phone: phone.trim() || null,
+          email: email.trim(),
+          service_key: serviceKey,
+          quantity: Math.max(1, Math.min(50, Number(quantity) || 1)),
+          message: message.trim() || null,
+        })
+        setCreatedOrderId(created.id)
+        setServiceKey('')
+        setQuantity('1')
+        setMessage('')
+      } else {
+        await createContactRequest({
+          name,
+          phone: phone || undefined,
+          email,
+          service_type: serviceType || undefined,
+          message,
+        })
+        setFormSuccess(true)
+        setServiceType('')
+        setMessage('')
+      }
+      if (!user) {
+        setName('')
+        setPhone('')
+        setEmail('')
+      }
+    } catch (err) {
+      if (axios.isAxiosError(err) && typeof err.response?.data?.detail === 'string') {
+        setFormError(err.response.data.detail)
+      } else {
+        setFormError('Не удалось отправить заявку. Проверьте поля и что API запущен.')
+      }
     } finally {
       setSending(false)
     }
@@ -282,7 +343,45 @@ const Home: React.FC = () => {
             onSubmit={handleSubmit}
             className="space-y-4 rounded-md bg-white p-6 text-slate-800 shadow-lg"
           >
-            <h3 className="text-lg font-extrabold text-navy">Заявка на испытание</h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-lg font-extrabold text-navy">
+                {formMode === 'order' ? 'Оформление заказа на испытание' : 'Заявка на испытание'}
+              </h3>
+            </div>
+
+            <div
+              role="tablist"
+              aria-label="Режим заявки"
+              className="grid grid-cols-2 gap-1 rounded-md bg-[#f3f7f9] p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={formMode === 'contact'}
+                onClick={() => switchMode('contact')}
+                className={`rounded px-3 py-2 text-xs font-bold transition sm:text-sm ${
+                  formMode === 'contact'
+                    ? 'bg-white text-navy shadow-sm'
+                    : 'text-slate-600 hover:text-navy'
+                }`}
+              >
+                Задать вопрос / Консультация
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={formMode === 'order'}
+                onClick={() => switchMode('order')}
+                className={`rounded px-3 py-2 text-xs font-bold transition sm:text-sm ${
+                  formMode === 'order'
+                    ? 'bg-primary text-white shadow-sm'
+                    : 'text-slate-600 hover:text-navy'
+                }`}
+              >
+                Заказать испытание
+              </button>
+            </div>
+
             <div>
               <label className="mb-1 block text-sm font-semibold text-slate-700" htmlFor="contact-name">
                 Имя *
@@ -325,46 +424,106 @@ const Home: React.FC = () => {
                 />
               </div>
             </div>
-            <div>
-              <label className="mb-1 block text-sm font-semibold text-slate-700" htmlFor="contact-service">
-                Вид услуги
-              </label>
-              <select
-                id="contact-service"
-                className="lab-input"
-                value={serviceType}
-                onChange={(e) => setServiceType(e.target.value)}
-              >
-                <option value="">Не выбрано</option>
-                {SERVICE_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </div>
+
+            {formMode === 'order' ? (
+              <div className="grid gap-4 sm:grid-cols-[1fr_130px]">
+                <div>
+                  <label className="mb-1 block text-sm font-semibold text-slate-700" htmlFor="order-service-key">
+                    Услуга / вид испытания *
+                  </label>
+                  <select
+                    id="order-service-key"
+                    className="lab-input"
+                    value={serviceKey}
+                    onChange={(e) => setServiceKey(e.target.value as ServiceKey | '')}
+                    required
+                  >
+                    <option value="">Выберите испытание</option>
+                    {ORDER_SERVICE_OPTIONS.map((opt) => (
+                      <option key={opt.key} value={opt.key}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-semibold text-slate-700" htmlFor="order-quantity">
+                    Серий / шт. *
+                  </label>
+                  <input
+                    id="order-quantity"
+                    type="number"
+                    min={1}
+                    max={50}
+                    required
+                    className="lab-input"
+                    value={quantity}
+                    onChange={(e) => setQuantity(e.target.value)}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div>
+                <label className="mb-1 block text-sm font-semibold text-slate-700" htmlFor="contact-service">
+                  Вид услуги
+                </label>
+                <select
+                  id="contact-service"
+                  className="lab-input"
+                  value={serviceType}
+                  onChange={(e) => setServiceType(e.target.value)}
+                >
+                  <option value="">Не выбрано</option>
+                  {SERVICE_OPTIONS.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             <div>
               <label className="mb-1 block text-sm font-semibold text-slate-700" htmlFor="contact-message">
-                Сообщение *
+                {formMode === 'order' ? 'Комментарий к заказу' : 'Сообщение *'}
               </label>
               <textarea
                 id="contact-message"
                 className="lab-input min-h-[110px] resize-y"
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                required
-                minLength={5}
-                placeholder="Кратко опишите задачу или объект"
+                required={formMode === 'contact'}
+                minLength={formMode === 'contact' ? 5 : undefined}
+                maxLength={1000}
+                placeholder={
+                  formMode === 'order'
+                    ? 'Объект, класс бетона, количество образцов или пожелания (необязательно)'
+                    : 'Кратко опишите задачу или объект'
+                }
               />
             </div>
+
             {formError && <p className="text-sm font-semibold text-accent">{formError}</p>}
             {formSuccess && (
               <p className="text-sm font-semibold text-emerald-700">
-                Заявка отправлена. Мы свяжемся с вами.
+                Сообщение отправлено. Мы свяжемся с вами.
               </p>
             )}
+            {createdOrderId !== null && (
+              <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+                <p className="font-bold">Заказ №{createdOrderId} оформлен!</p>
+                <p className="mt-1 text-xs leading-relaxed text-emerald-800">
+                  Статус заказа и готовность протокола можно отслеживать в личном кабинете
+                  (при регистрации или входе с тем же email/телефоном) или через AI-помощника.
+                </p>
+              </div>
+            )}
             <button type="submit" className="lab-button-primary w-full sm:w-auto" disabled={sending}>
-              {sending ? 'Отправка…' : 'Отправить заявку'}
+              {sending
+                ? 'Отправка…'
+                : formMode === 'order'
+                  ? 'Оформить заказ'
+                  : 'Отправить заявку'}
             </button>
           </form>
         </div>
