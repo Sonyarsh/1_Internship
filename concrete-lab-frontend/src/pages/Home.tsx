@@ -1,3 +1,4 @@
+import { LocationMap } from '../components/LocationMap';
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import axios from 'axios'
@@ -337,6 +338,17 @@ const Home: React.FC<HomeProps> = ({ user = null }) => {
                 {copiedKey === 'email' ? 'Email скопирован' : 'betonlab@gmail.com'}
               </a>
             </div>
+
+            {/* Блок с картой */}
+            <div className="mt-8">
+              <LocationMap
+                lat={53.8701}
+                lng={27.6628}
+                title="БЕТОНЛАБ — Испытательная лаборатория"
+                address="220004, г. Минск, ул. Строителей, 28"
+                darkTheme={true}
+              />
+            </div>
           </div>
 
           <form
@@ -359,11 +371,10 @@ const Home: React.FC<HomeProps> = ({ user = null }) => {
                 role="tab"
                 aria-selected={formMode === 'contact'}
                 onClick={() => switchMode('contact')}
-                className={`rounded px-3 py-2 text-xs font-bold transition sm:text-sm ${
-                  formMode === 'contact'
-                    ? 'bg-white text-navy shadow-sm'
-                    : 'text-slate-600 hover:text-navy'
-                }`}
+                className={`rounded px-3 py-2 text-xs font-bold transition sm:text-sm ${formMode === 'contact'
+                  ? 'bg-white text-navy shadow-sm'
+                  : 'text-slate-600 hover:text-navy'
+                  }`}
               >
                 Задать вопрос / Консультация
               </button>
@@ -372,11 +383,10 @@ const Home: React.FC<HomeProps> = ({ user = null }) => {
                 role="tab"
                 aria-selected={formMode === 'order'}
                 onClick={() => switchMode('order')}
-                className={`rounded px-3 py-2 text-xs font-bold transition sm:text-sm ${
-                  formMode === 'order'
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'text-slate-600 hover:text-navy'
-                }`}
+                className={`rounded px-3 py-2 text-xs font-bold transition sm:text-sm ${formMode === 'order'
+                  ? 'bg-primary text-white shadow-sm'
+                  : 'text-slate-600 hover:text-navy'
+                  }`}
               >
                 Заказать испытание
               </button>

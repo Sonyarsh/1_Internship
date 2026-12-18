@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { MessageCircle, X, RotateCcw, Send, Loader2, Sparkles } from 'lucide-react'
+import { MessageCircle, Loader2, Sparkles, RotateCcw, Phone, Mail, MapPin, Send, X } from 'lucide-react';
 import axios from 'axios'
 import { sendAssistantChat, type AssistantMessage } from '../api/assistant'
 import type { User } from '../api/auth'
@@ -123,6 +123,14 @@ function renderMarkdownMessage(content: string): React.ReactNode {
 
 const AssistantWidget: React.FC<AssistantWidgetProps> = ({ user, onLoginClick }) => {
   const [isOpen, setIsOpen] = useState(false)
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [copiedContact, setCopiedContact] = useState<'phone' | 'email' | null>(null);
+
+  const handleCopyContact = (type: 'phone' | 'email', value: string) => {
+    void navigator.clipboard.writeText(value);
+    setCopiedContact(type);
+    setTimeout(() => setCopiedContact(null), 2000);
+  };
   const [messages, setMessages] = useState<AssistantMessage[]>([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -181,16 +189,110 @@ const AssistantWidget: React.FC<AssistantWidgetProps> = ({ user, onLoginClick })
 
   if (!isOpen) {
     return (
-      <button
-        type="button"
-        onClick={() => setIsOpen(true)}
-        aria-label="Открыть AI-помощника"
-        title="AI-помощник"
-        className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-[0_10px_28px_rgba(0,120,173,0.4)] transition hover:scale-105 hover:bg-primary-dark focus:outline-none focus:ring-4 focus:ring-primary/30"
-      >
-        <MessageCircle size={26} />
-      </button>
-    )
+      <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
+        {/* Раскрывающееся меню */}
+        {isMenuOpen && (
+          <div className="flex flex-col items-end gap-2.5">
+            {/* AI-помощник */}
+            <button
+              type="button"
+              onClick={() => {
+                setIsMenuOpen(false);
+                setIsOpen(true);
+              }}
+              className="flex items-center gap-2.5 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-lg transition hover:bg-slate-50"
+            >
+              <MessageCircle size={18} className="text-sky-600" />
+              <span>AI-помощник</span>
+            </button>
+
+            {/* Telegram — рабочий аккаунт лаборатории */}
+            <a
+              href="https://t.me/sonyarsh28"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2.5 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-lg transition hover:bg-slate-50"
+            >
+              <Send size={18} className="text-sky-500" />
+              <span>Telegram (менеджер)</span>
+            </a>
+
+            {/* Позвонить / скопировать */}
+            <a
+              href="tel:+375447778899"
+              onClick={() => handleCopyContact('phone', '+375 44 777 88 99')}
+              className="flex items-center gap-2.5 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-lg transition hover:bg-slate-50"
+            >
+              <Phone size={18} className="text-sky-700" />
+              <span>{copiedContact === 'phone' ? 'Номер скопирован!' : '+375 44 777 88 99'}</span>
+            </a>
+
+            {/* Email / скопировать */}
+            <a
+              href="mailto:betonlab@gmail.com"
+              onClick={() => handleCopyContact('email', 'betonlab@gmail.com')}
+              className="flex items-center gap-2.5 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-lg transition hover:bg-slate-50"
+            >
+              <Mail size={18} className="text-sky-700" />
+              <span>{copiedContact === 'email' ? 'Email скопирован!' : 'betonlab@gmail.com'}</span>
+            </a>
+
+            {/* Заявка и карта */}
+            <a
+              href="#contacts"
+              onClick={() => setIsMenuOpen(false)}
+              className="flex items-center gap-2.5 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-lg transition hover:bg-slate-50"
+            >
+              <MapPin size={18} className="text-sky-700" />
+              <span>Заявка и карта проезда</span>
+            </a>
+          </div>
+        )}
+
+        {/* Главная круглая кнопка */}
+        <button
+          type="button"
+          onClick={() => setIsMenuOpen((prev) => !prev)}
+          aria-label={isMenuOpen ? 'Закрыть меню связи' : 'Открыть меню связи'}
+          title="Связаться с нами"
+          className="flex h-14 w-14 items-center justify-center rounded-full bg-white shadow-xl ring-2 ring-sky-600/20 transition hover:scale-105"
+        >
+          {isMenuOpen ? (
+            <X size={26} className="text-slate-800" />
+          ) : (
+            <svg
+              width="48"
+              height="48"
+              viewBox="0 0 64 64"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <rect x="10" y="12" width="44" height="32" rx="4" fill="#D4D4D6" />
+              <path d="M36 12H50C52.2091 12 54 13.7909 54 16V44H24L36 12Z" fill="#DFDFE1" opacity="0.5" />
+              <path d="M6 42H58V44C58 49.5228 53.5228 54 48 54H16C10.4772 54 6 49.5228 6 44V42Z" fill="#A5DBD0" />
+              <path d="M26 42H38V44C38 46.2091 36.2091 48 34 48H30C27.7909 48 26 46.2091 26 44V42Z" fill="#6EC1EA" />
+              <path
+                d="M21 31V27C21 20.9249 25.9249 16 32 16C38.0751 16 43 20.9249 43 27V31"
+                stroke="#8A828C"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+              />
+              <rect x="17" y="27" width="4" height="9" rx="2" fill="#6EC1EA" />
+              <rect x="20" y="26" width="5" height="11" rx="2.5" fill="#F8D86B" />
+              <rect x="43" y="27" width="4" height="9" rx="2" fill="#6EC1EA" />
+              <rect x="39" y="26" width="5" height="11" rx="2.5" fill="#F8D86B" />
+              <path
+                d="M41 35C41 38.5 38 40 34 40"
+                stroke="#8A828C"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+              />
+              <rect x="28" y="37.5" width="7" height="5" rx="2.5" fill="#8A828C" />
+            </svg>
+          )}
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -268,11 +370,10 @@ const AssistantWidget: React.FC<AssistantWidgetProps> = ({ user, onLoginClick })
             className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
             <div
-              className={`max-w-[85%] rounded-lg px-3.5 py-2 text-[13px] leading-relaxed shadow-sm ${
-                msg.role === 'user'
-                  ? 'whitespace-pre-wrap bg-primary text-white'
-                  : 'border border-slate-200 bg-white text-slate-800'
-              }`}
+              className={`max-w-[85%] rounded-lg px-3.5 py-2 text-[13px] leading-relaxed shadow-sm ${msg.role === 'user'
+                ? 'whitespace-pre-wrap bg-primary text-white'
+                : 'border border-slate-200 bg-white text-slate-800'
+                }`}
             >
               {msg.role === 'assistant'
                 ? renderMarkdownMessage(msg.content)

@@ -140,7 +140,7 @@ const About: React.FC = () => {
               <ul className="mt-5 space-y-2 text-sm text-sky-100">
                 <li className="flex gap-2">
                   <CheckCircle2 className="mt-0.5 shrink-0 text-sky-300" size={16} />
-                  ГОСТ 10180, 10060, 12730.5, 28570
+                  ГОСТ 10180, ГОСТ 10060, ГОСТ 12730.5, ГОСТ 28570
                 </li>
                 <li className="flex gap-2">
                   <CheckCircle2 className="mt-0.5 shrink-0 text-sky-300" size={16} />
@@ -231,7 +231,7 @@ const About: React.FC = () => {
         <div className="mt-8 grid gap-4 md:grid-cols-2">
           {[
             'Только бетон: прочность и долговечность',
-            'Методики ГОСТ 10180, 28570, 10060, 12730.5',
+            'Методики ГОСТ 10180, ГОСТ 28570, ГОСТ 10060, ГОСТ 12730.5',
             'Официальные протоколы с расчётом показателей',
             'Заявки, оплата и архив — в личном кабинете',
           ].map((item) => (
